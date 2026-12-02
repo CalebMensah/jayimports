@@ -1,12 +1,23 @@
-import { HiOutlineClock, HiOutlineSparkles } from "react-icons/hi";
+import { HiOutlineExclamation, HiOutlineSparkles } from "react-icons/hi";
 import { daysUntil, type CurrentBatch } from "@/lib/batches";
 
 export function BatchBanner({ batch }: { batch: CurrentBatch }) {
+  // No batch is open: make this impossible to miss
   if (!batch) {
     return (
-      <div className="bg-navy-50 border border-navy-100 rounded px-4 py-3 mb-6 flex items-center gap-2 text-sm text-navy-600">
-        <HiOutlineClock className="w-4 h-4 text-navy-400 shrink-0" />
-        We&apos;re between preorder batches right now — orders placed today will join our next batch.
+      <div
+        role="status"
+        className="mb-6 rounded-lg border border-amber-300 border-l-4 border-l-amber-500 bg-amber-50 px-4 py-3 md:px-5 md:py-4"
+      >
+        <div className="flex items-start gap-3">
+          <HiOutlineExclamation className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+          <div>
+            <p className="text-sm font-semibold text-amber-900 md:text-base">Our current batch is closed</p>
+            <p className="mt-1 text-sm leading-relaxed text-amber-800">
+              You can still place your order. It will be added to our next batch as soon as it opens.
+            </p>
+          </div>
+        </div>
       </div>
     );
   }
@@ -18,7 +29,9 @@ export function BatchBanner({ batch }: { batch: CurrentBatch }) {
   return (
     <div
       className={`rounded px-4 py-3 mb-6 flex items-center justify-between gap-3 text-sm ${
-        isUrgent ? "bg-amber-50 border border-amber-200 text-amber-800" : "bg-turquoise/10 border border-turquoise/20 text-navy-700"
+        isUrgent
+          ? "bg-amber-50 border border-amber-200 text-amber-800"
+          : "bg-turquoise/10 border border-turquoise/20 text-navy-700"
       }`}
     >
       <div className="flex items-center gap-2">
@@ -32,4 +45,4 @@ export function BatchBanner({ batch }: { batch: CurrentBatch }) {
       )}
     </div>
   );
-    }
+}
