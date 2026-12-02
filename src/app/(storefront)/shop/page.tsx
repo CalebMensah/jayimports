@@ -1,10 +1,11 @@
 import { ProductCard } from "@/components/storefront/ProductCard";
 import { SearchBar } from "@/components/storefront/SearchBar";
+import { BatchBanner } from "@/components/storefront/BatchBanner";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentBatch } from "@/lib/batches";
+import { shuffle } from "@/lib/shuffle";
 import Link from "next/link";
 import Image from "next/image";
-import { getCurrentBatch } from "@/lib/batches";
-import { BatchBanner } from "@/components/storefront/BatchBanner";
 
 export default async function ShopPage({
   searchParams,
@@ -13,7 +14,7 @@ export default async function ShopPage({
 }) {
   const { category, search } = await searchParams;
   const supabase = await createClient();
-    const batch = await getCurrentBatch(supabase);
+  const batch = await getCurrentBatch(supabase);
 
   const { data: allCategories } = await supabase
     .from("categories")
@@ -22,18 +23,23 @@ export default async function ShopPage({
 
   let query = supabase
     .from("products")
-    .select("slug, name, price, category:categories!inner(slug, name), product_images(image_url, sort_order), product_colors(image_url, sort_order)")
+    .select("slug, name, price, moq, category:categories!inner(slug, name), product_images(image_url, sort_order), product_colors(image_url, sort_order)")
     .eq("status", "active")
     .order("created_at", { ascending: false });
 
   if (category) query = query.eq("category.slug", category);
   if (search) query = query.ilike("name", `%${search}%`);
 
-  const { data: products } = await query;
+  const { data } = await query;
+
+  // A fresh random order on every visit so older products don't sink. Searches stay newest-first.
+  const found = data ?? [];
+  const products = search ? found : shuffle(found);
 
   return (
     <div className="max-w-6xl mx-auto px-4 md:px-6 py-10">
       <h1 className="font-display text-3xl text-navy-900 mb-6">Shop</h1>
+
       <BatchBanner batch={batch} />
 
       <div className="mb-6 max-w-sm">
@@ -87,17 +93,17 @@ export default async function ShopPage({
 
       {search && (
         <p className="text-sm text-navy-400 mb-4">
-          {products?.length ?? 0} result{products?.length === 1 ? "" : "s"} for &ldquo;{search}&rdquo;
+          {products.length} result{products.length === 1 ? "" : "s"} for &ldquo;{search}&rdquo;
         </p>
       )}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-        {products?.map((product) => (
+        {products.map((product) => (
           <ProductCard key={product.slug} product={product as any} />
         ))}
       </div>
 
-      {products?.length === 0 && (
+      {products.length === 0 && (
         <p className="text-navy-400 text-sm py-12 text-center">
           {search ? `No products match "${search}".` : "No products in this category yet."}
         </p>
