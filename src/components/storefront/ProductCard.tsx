@@ -6,18 +6,20 @@ type Product = {
   slug: string;
   name: string;
   price: number;
+  moq?: number | null;
   product_images: { image_url: string; sort_order: number }[];
   product_colors?: { image_url: string; sort_order: number }[];
 };
 
 export function ProductCard({ product }: { product: Product }) {
-  const productImage = [...product.product_images].sort((a, b) => a.sort_order - b.sort_order)[0];
+  const productImage = [...(product.product_images ?? [])].sort((a, b) => a.sort_order - b.sort_order)[0];
 
   const fallbackColorImage = !productImage
     ? [...(product.product_colors ?? [])].sort((a, b) => a.sort_order - b.sort_order)[0]
     : undefined;
 
   const displayImage = productImage?.image_url ?? fallbackColorImage?.image_url;
+  const moq = Number(product.moq ?? 1);
 
   return (
     <Link href={`/product/${product.slug}`} className="group block">
@@ -41,6 +43,11 @@ export function ProductCard({ product }: { product: Product }) {
       <div className="mt-2">
         <p className="text-sm text-navy-900 leading-snug">{product.name}</p>
         <p className="text-sm text-navy-500 mt-0.5">GH₵{product.price}</p>
+        {moq > 1 && (
+          <span className="mt-1.5 inline-block rounded bg-navy-50 px-2 py-0.5 text-[11px] font-medium text-navy-600">
+            Min. order: {moq}
+          </span>
+        )}
       </div>
     </Link>
   );
